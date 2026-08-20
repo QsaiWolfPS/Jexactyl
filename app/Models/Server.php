@@ -2,6 +2,7 @@
 
 namespace Jexactyl\Models;
 
+use Carbon\Carbon;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Database\Query\JoinClause;
 use Znck\Eloquent\Traits\BelongsToThrough;
@@ -40,6 +41,7 @@ use Jexactyl\Exceptions\Http\Server\ServerStateConflictException;
  * @property int $egg_id
  * @property string $startup
  * @property string $image
+ * @property \Illuminate\Support\Carbon|null $renewal_date
  * @property int|null $allocation_limit
  * @property int|null $database_limit
  * @property int $backup_limit
@@ -175,10 +177,16 @@ class Server extends Model
         'startup' => 'required|string',
         'skip_scripts' => 'sometimes|boolean',
         'image' => 'required|string|max:191',
+        'renewal_date' => 'nullable|date',
         'database_limit' => 'present|nullable|integer|min:0',
         'allocation_limit' => 'sometimes|nullable|integer|min:0',
         'backup_limit' => 'present|nullable|integer|min:0',
     ];
+
+    public static function getRulesForUpdate($model, string $column = 'id'): array
+    {
+        return parent::getRulesForUpdate($model, $column);
+    }
 
     /**
      * Cast values to correct type.
@@ -199,6 +207,7 @@ class Server extends Model
         'allocation_id' => 'integer',
         'nest_id' => 'integer',
         'egg_id' => 'integer',
+        'renewal_date' => 'datetime',
         'database_limit' => 'integer',
         'allocation_limit' => 'integer',
         'backup_limit' => 'integer',
@@ -247,6 +256,8 @@ class Server extends Model
     {
         return $this->hasOne(Allocation::class, 'id', 'allocation_id');
     }
+
+
 
     /**
      * Gets all allocations associated with this server.

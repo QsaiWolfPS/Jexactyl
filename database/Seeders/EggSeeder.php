@@ -21,8 +21,10 @@ class EggSeeder extends Seeder
     public static array $import = [
         'Minecraft',
         'Source Engine',
-        'Voice Servers',
-        'Rust',
+        'GTA',
+        'CS',
+        'Discord',
+        'Website',
     ];
 
     /**

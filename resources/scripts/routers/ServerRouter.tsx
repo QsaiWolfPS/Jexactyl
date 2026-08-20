@@ -1,6 +1,11 @@
-import tw from 'twin.macro';
-import * as Icon from 'react-feather';
-import { useLocation } from 'react-router';
+import TransferListener from '@server/TransferListener';
+import { Fragment, useEffect, useState } from 'react';
+import { NavLink, Route, Routes, useParams } from 'react-router-dom';
+import WebsocketHandler from '@server/WebsocketHandler';
+import { ServerContext, ServerStatus } from '@/state/server';
+import Spinner from '@/elements/Spinner';
+import { NotFound, ServerError } from '@/elements/ScreenBlock';
+import { httpErrorToHuman } from '@/api/http';
 import { useStoreState } from 'easy-peasy';
 import Can from '@/components/elements/Can';
 import { httpErrorToHuman } from '@/api/http';
@@ -75,13 +80,20 @@ export default () => {
     const databasesEnabled = useStoreState((state) => state.settings.data!.databases);
     const editEnabled = useStoreState((state) => state.storefront.data!.editing.enabled);
 
-    const id = ServerContext.useStoreState((state) => state.server.data?.id);
-    const uuid = ServerContext.useStoreState((state) => state.server.data?.uuid);
-    const serverId = ServerContext.useStoreState((state) => state.server.data?.internalId);
-    const getServer = ServerContext.useStoreActions((actions) => actions.server.getServer);
-    const eggFeatures = ServerContext.useStoreState((state) => state.server.data?.eggFeatures);
-    const inConflictState = ServerContext.useStoreState((state) => state.server.inConflictState);
-    const clearServerState = ServerContext.useStoreActions((actions) => actions.clearServerState);
+    const user = useStoreState(state => state.user.data!);
+    const theme = useStoreState(state => state.theme.data!);
+    const name = useStoreState(state => state.settings.data!.name);
+    const logo = useStoreState(state => state.settings.data!.logo);
+    const inConflictState = ServerContext.useStoreState(state => state.server.inConflictState);
+    const getServer = ServerContext.useStoreActions(actions => actions.server.getServer);
+    const clearServerState = ServerContext.useStoreActions(actions => actions.clearServerState);
+    const [collapsed, setCollapsed] = usePersistedState<boolean>(`sidebar_user_${user.uuid}`, false);
+    const server = ServerContext.useStoreState(state => state.server.data);
+    const activityEnabled = useStoreState(state => state.settings.data!.activity.enabled.server);
+
+    const status = ServerContext.useStoreState(state => state.status.value);
+
+    const categories = ['data', 'configuration'] as const;
 
     useEffect(() => {
         clearServerState();
@@ -98,14 +110,99 @@ export default () => {
         return () => {
             clearServerState();
         };
-    }, [match.params.id]);
+    }, [params.id]);
+
 
     return (
-        <React.Fragment key={'server-router'}>
-            {width >= 1280 ? <SidePanel /> : <MobileNavigation />}
-            {!uuid || !id ? (
-                error ? (
-                    <ServerError message={error} />
+        <Fragment key={'server-router'}>
+            <div className={'h-screen flex'}>
+                <MobileSidebar>
+                    <MobileSidebar.Home />
+                    {routes.server
+                        .filter(route => route.name && (!route.condition || route.condition({ activityEnabled, rootAdmin: user.rootAdmin })))
+                        .map(route => (
+                            <MobileSidebar.Link
+                                key={route.route}
+                                icon={route.icon ?? PuzzleIcon}
+                                text={route.name}
+                                linkTo={route.path}
+                                end={route.end}
+                            />
+                        ))}
+                    {(user.rootAdmin || user.admin_role_id) && (
+                        <MobileSidebar.Link icon={CogIcon} text={'Admin'} linkTo={'/admin'} />
+                    )}
+                </MobileSidebar>
+                <Sidebar className={'flex-none'} $collapsed={collapsed} theme={theme}>
+                    <div
+                        className={
+                            'h-16 w-full flex flex-col items-center justify-center mt-1 mb-3 select-none cursor-pointer'
+                        }
+                        onClick={() => setCollapsed(!collapsed)}
+                    >
+                        {!collapsed ? (
+                            <h1 className={'text-2xl text-neutral-50 whitespace-nowrap font-medium'}>{name}</h1>
+                        ) : (
+                            <img
+                                src={logo?.toString() || 'https://avatars.githubusercontent.com/u/91636558'}
+                                className={'mt-4 w-12'}
+                                alt={'Logo'}
+                            />
+                        )}
+                    </div>
+                    <Sidebar.Wrapper theme={theme} className={'mb-auto'}>
+                        <NavLink to={'/'} end className={'mb-[18px]'}>
+                            <DesktopComputerIcon />
+                            <span>Dashboard</span>
+                        </NavLink>
+                        <Sidebar.Section>Server {server?.uuid?.slice(0, 8)}</Sidebar.Section>
+                        {routes.server
+                            .filter(
+                                route =>
+                                    !route.category &&
+                                    (!route.condition || route.condition({ activityEnabled, rootAdmin: user.rootAdmin })),
+                            )
+                            .map(route => (
+                                <NavLink to={route.path} key={route.path} end={route.end}>
+                                    <Sidebar.Icon icon={route.icon ?? PuzzleIcon} />
+                                    <span>{route.name}</span>
+                                </NavLink>
+                            ))}
+                        {categories.map(category => {
+                            const categoryRoutes = routes.server.filter(
+                                route => route.category === category && route.name && (!route.condition || route.condition({ activityEnabled, rootAdmin: user.rootAdmin })),
+                            );
+                            if (categoryRoutes.length === 0) return null;
+
+                            return (
+                                <Fragment key={category}>
+                                    <Sidebar.Section>{category[0]!.toUpperCase() + category.slice(1)}</Sidebar.Section>
+                                    {categoryRoutes.map(route => (
+                                        <NavLink to={route.path} key={route.path} end={route.end}>
+                                            <Sidebar.Icon icon={route.icon ?? PuzzleIcon} />
+                                            <span>{route.name}</span>
+                                        </NavLink>
+                                    ))}
+                                </Fragment>
+                            );
+                        })}
+                        {user.rootAdmin && (
+                            <NavLink to={`/admin/servers/${server?.internalId}`}>
+                                <ReplyIcon />
+                                <span>View as Admin</span>
+                            </NavLink>
+                        )}
+                    </Sidebar.Wrapper>
+                    <Sidebar.User className={classNames('border-t', statusToColor(status))}>
+                        {server && <SidebarControls />}
+                    </Sidebar.User>
+                </Sidebar>
+                {!server?.uuid || !server?.id ? (
+                    error ? (
+                        <ServerError message={error} />
+                    ) : (
+                        <Spinner size="large" centered />
+                    )
                 ) : (
                     <Spinner size={'large'} centered />
                 )

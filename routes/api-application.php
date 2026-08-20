@@ -2,140 +2,332 @@
 
 use Illuminate\Support\Facades\Route;
 use Jexactyl\Http\Controllers\Api\Application;
+use Jexactyl\Http\Middleware\Activity\AdminSubject;
 
-/*
-|--------------------------------------------------------------------------
-| User Controller Routes
-|--------------------------------------------------------------------------
-|
-| Endpoint: /api/application/users
-|
-*/
+Route::middleware([AdminSubject::class])->group(function () {
+    Route::get('/permissions', [Application\ApplicationApiController::class, 'adminPermissions']);
 
-Route::group(['prefix' => '/users'], function () {
-    Route::get('/', [Application\Users\UserController::class, 'index'])->name('api.application.users');
-    Route::get('/{user:id}', [Application\Users\UserController::class, 'view'])->name('api.application.users.view');
-    Route::get('/external/{external_id}', [Application\Users\ExternalUserController::class, 'index'])->name('api.application.users.external');
-    Route::get('/{user:id}/resources', [Application\Users\UserResourcesController::class, 'view'])->name('api.application.users.view.resources');
+    Route::get('/overview/version', [Application\OverviewController::class, 'version']);
+    Route::get('/overview/metrics', [Application\OverviewController::class, 'metrics']);
 
-    Route::post('/', [Application\Users\UserController::class, 'store']);
-    Route::patch('/{user:id}', [Application\Users\UserController::class, 'update']);
-    Route::patch('/{user:id}/resources', [Application\Users\UserResourcesController::class, 'update']);
+    Route::get('/activity', Application\ActivityLogController::class);
 
-    Route::delete('/{user:id}', [Application\Users\UserController::class, 'delete']);
-});
-
-/*
-|--------------------------------------------------------------------------
-| Approval Routes
-|--------------------------------------------------------------------------
-|
-| Endpoint: /api/application/approvals
-|
-*/
-Route::group(['prefix' => '/approvals'], function () {
-    Route::get('/', [Application\ApprovalsController::class, 'view'])->name('api.application.approvals.view');
-
-    Route::post('/deny/{id}', [Applciation\ApprovalsController::class, 'deny']);
-    Route::post('/approve/{id}', [Application\ApprovalsController::class, 'approve']);
-});
-
-/*
-|--------------------------------------------------------------------------
-| Node Controller Routes
-|--------------------------------------------------------------------------
-|
-| Endpoint: /api/application/nodes
-|
-*/
-Route::group(['prefix' => '/nodes'], function () {
-    Route::get('/', [Application\Nodes\NodeController::class, 'index'])->name('api.application.nodes');
-    Route::get('/deployable', Application\Nodes\NodeDeploymentController::class);
-    Route::get('/{node:id}', [Application\Nodes\NodeController::class, 'view'])->name('api.application.nodes.view');
-    Route::get('/{node:id}/configuration', Application\Nodes\NodeConfigurationController::class);
-
-    Route::post('/', [Application\Nodes\NodeController::class, 'store']);
-    Route::patch('/{node:id}', [Application\Nodes\NodeController::class, 'update']);
-
-    Route::delete('/{node:id}', [Application\Nodes\NodeController::class, 'delete']);
-
-    Route::group(['prefix' => '/{node:id}/allocations'], function () {
-        Route::get('/', [Application\Nodes\AllocationController::class, 'index'])->name('api.application.allocations');
-        Route::post('/', [Application\Nodes\AllocationController::class, 'store']);
-        Route::delete('/{allocation:id}', [Application\Nodes\AllocationController::class, 'delete'])->name('api.application.allocations.view');
+    Route::group(['prefix' => '/setup'], function () {
+        Route::get('/data', [Application\Setup\SetupController::class, 'data']);
+        Route::post('/finish', [Application\Setup\SetupController::class, 'finish']);
     });
-});
 
-/*
-|--------------------------------------------------------------------------
-| Location Controller Routes
-|--------------------------------------------------------------------------
-|
-| Endpoint: /api/application/locations
-|
-*/
-Route::group(['prefix' => '/locations'], function () {
-    Route::get('/', [Application\Locations\LocationController::class, 'index'])->name('api.applications.locations');
-    Route::get('/{location:id}', [Application\Locations\LocationController::class, 'view'])->name('api.application.locations.view');
-
-    Route::post('/', [Application\Locations\LocationController::class, 'store']);
-    Route::patch('/{location:id}', [Application\Locations\LocationController::class, 'update']);
-
-    Route::delete('/{location:id}', [Application\Locations\LocationController::class, 'delete']);
-});
-
-/*
-|--------------------------------------------------------------------------
-| Server Controller Routes
-|--------------------------------------------------------------------------
-|
-| Endpoint: /api/application/servers
-|
-*/
-Route::group(['prefix' => '/servers'], function () {
-    Route::get('/', [Application\Servers\ServerController::class, 'index'])->name('api.application.servers');
-    Route::get('/{server:id}', [Application\Servers\ServerController::class, 'view'])->name('api.application.servers.view');
-    Route::get('/external/{external_id}', [Application\Servers\ExternalServerController::class, 'index'])->name('api.application.servers.external');
-
-    Route::patch('/{server:id}/details', [Application\Servers\ServerDetailsController::class, 'details'])->name('api.application.servers.details');
-    Route::patch('/{server:id}/build', [Application\Servers\ServerDetailsController::class, 'build'])->name('api.application.servers.build');
-    Route::patch('/{server:id}/startup', [Application\Servers\StartupController::class, 'index'])->name('api.application.servers.startup');
-
-    Route::post('/', [Application\Servers\ServerController::class, 'store']);
-    Route::post('/{server:id}/suspend', [Application\Servers\ServerManagementController::class, 'suspend'])->name('api.application.servers.suspend');
-    Route::post('/{server:id}/unsuspend', [Application\Servers\ServerManagementController::class, 'unsuspend'])->name('api.application.servers.unsuspend');
-    Route::post('/{server:id}/reinstall', [Application\Servers\ServerManagementController::class, 'reinstall'])->name('api.application.servers.reinstall');
-
-    Route::delete('/{server:id}', [Application\Servers\ServerController::class, 'delete']);
-    Route::delete('/{server:id}/{force?}', [Application\Servers\ServerController::class, 'delete']);
-
-    // Database Management Endpoint
-    Route::group(['prefix' => '/{server:id}/databases'], function () {
-        Route::get('/', [Application\Servers\DatabaseController::class, 'index'])->name('api.application.servers.databases');
-        Route::get('/{database:id}', [Application\Servers\DatabaseController::class, 'view'])->name('api.application.servers.databases.view');
-
-        Route::post('/', [Application\Servers\DatabaseController::class, 'store']);
-        Route::post('/{database:id}/reset-password', [Application\Servers\DatabaseController::class, 'resetPassword']);
-
-        Route::delete('/{database:id}', [Application\Servers\DatabaseController::class, 'delete']);
+    /*
+    |--------------------------------------------------------------------------
+    | Settings Controller Routes
+    |--------------------------------------------------------------------------
+    |
+    | Endpoint: /api/application/settings
+    |
+    */
+    Route::group(['prefix' => '/settings'], function () {
+        Route::patch('/', [Application\Settings\GeneralController::class, 'update']);
+        Route::patch('/mode', [Application\Settings\ModeController::class, 'update']);
     });
-});
 
-/*
-|--------------------------------------------------------------------------
-| Nest Controller Routes
-|--------------------------------------------------------------------------
-|
-| Endpoint: /api/application/nests
-|
-*/
-Route::group(['prefix' => '/nests'], function () {
-    Route::get('/', [Application\Nests\NestController::class, 'index'])->name('api.application.nests');
-    Route::get('/{nest:id}', [Application\Nests\NestController::class, 'view'])->name('api.application.nests.view');
+    /*
+    |--------------------------------------------------------------------------
+    | Auth Settings Controller Routes
+    |--------------------------------------------------------------------------
+    |
+    | Endpoint: /api/application/auth
+    |
+    */
+    Route::group(['prefix' => '/auth'], function () {
+        Route::group(['prefix' => '/modules'], function () {
+            Route::post('/enable', [Application\Auth\ModuleController::class, 'enable']);
+            Route::post('/disable', [Application\Auth\ModuleController::class, 'disable']);
 
-    // Egg Management Endpoint
-    Route::group(['prefix' => '/{nest:id}/eggs'], function () {
-        Route::get('/', [Application\Nests\EggController::class, 'index'])->name('api.application.nests.eggs');
-        Route::get('/{egg:id}', [Application\Nests\EggController::class, 'view'])->name('api.application.nests.eggs.view');
+            Route::put('/', [Application\Auth\ModuleController::class, 'update']);
+        });
+    });
+
+    /*
+    |--------------------------------------------------------------------------
+    | AI Controller Routes
+    |--------------------------------------------------------------------------
+    |
+    | Endpoint: /api/application/ai
+    |
+    */
+    Route::group(['prefix' => '/ai'], function () {
+        Route::put('/settings', [Application\IntelligenceController::class, 'update']);
+        Route::post('/query', [Application\IntelligenceController::class, 'query']);
+    });
+
+    /*
+    |--------------------------------------------------------------------------
+    | Webhook Controller Routes
+    |--------------------------------------------------------------------------
+    |
+    | Endpoint: /api/application/webhooks
+    |
+    */
+    Route::group(['prefix' => '/webhooks'], function () {
+        Route::get('/', [Application\Webhooks\WebhookController::class, 'index']);
+        Route::put('/', [Application\Webhooks\WebhookController::class, 'settings']);
+
+        Route::post('/test', [Application\Webhooks\WebhookController::class, 'test']);
+        Route::put('/toggle', [Application\Webhooks\WebhookController::class, 'toggle']);
+    });
+
+    /*
+    |--------------------------------------------------------------------------
+    | API Controller Routes
+    |--------------------------------------------------------------------------
+    |
+    | Endpoint: /api/application/api
+    |
+    */
+    Route::group(['prefix' => '/api'], function () {
+        Route::get('/', [Application\Api\ApiController::class, 'index']);
+        Route::post('/', [Application\Api\ApiController::class, 'store']);
+        Route::delete('/{key:id}', [Application\Api\ApiController::class, 'delete']);
+    });
+
+    /*
+    |--------------------------------------------------------------------------
+    | Tickets Controller Routes
+    |--------------------------------------------------------------------------
+    |
+    | Endpoint: /api/application/tickets
+    |
+    */
+    Route::group(['prefix' => '/tickets'], function () {
+        Route::get('/', [Application\Tickets\TicketController::class, 'index']);
+        Route::post('/', [Application\Tickets\TicketController::class, 'store']);
+        Route::put('/settings', [Application\Tickets\TicketController::class, 'settings']);
+
+        Route::get('/{ticket:id}', [Application\Tickets\TicketController::class, 'view']);
+        Route::put('/{ticket:id}', [Application\Tickets\TicketController::class, 'update']);
+        Route::delete('/{ticket:id}', [Application\Tickets\TicketController::class, 'delete']);
+
+        Route::post('/message', [Application\Tickets\TicketMessageController::class, 'store']);
+        Route::get('/{ticket:id}/messages', [Application\Tickets\TicketMessageController::class, 'index']);
+    });
+
+    /*
+    |--------------------------------------------------------------------------
+    | Alerts Controller Routes
+    |--------------------------------------------------------------------------
+    |
+    | Endpoint: /api/application/alerts
+    |
+    */
+    Route::group(['prefix' => '/alerts'], function () {
+        Route::patch('/', [Application\Alerts\AlertController::class, 'update']);
+    });
+
+    /*
+    |--------------------------------------------------------------------------
+    | Theme controller routes
+    |--------------------------------------------------------------------------
+    |
+    | Endpoint: /api/application/theme
+    |
+    */
+    Route::group(['prefix' => '/theme'], function () {
+        Route::put('/colors', [Application\Theme\ThemeController::class, 'colors']);
+
+        Route::post('/reset', [Application\Theme\ThemeController::class, 'reset']);
+    });
+
+    /*
+    |--------------------------------------------------------------------------
+    | Link controller routes
+    |--------------------------------------------------------------------------
+    |
+    | Endpoint: /api/application/links
+    |
+    */
+    Route::group(['prefix' => '/links'], function () {
+        Route::get('/', [Application\Links\LinkController::class, 'index']);
+        Route::post('/', [Application\Links\LinkController::class, 'store']);
+
+        Route::patch('/{id}', [Application\Links\LinkController::class, 'update']);
+        Route::delete('/{id}', [Application\Links\LinkController::class, 'delete']);
+    });
+
+    /*
+    |--------------------------------------------------------------------------
+    | Database Controller Routes
+    |--------------------------------------------------------------------------
+    |
+    | Endpoint: /api/application/databases
+    |
+    */
+    Route::group(['prefix' => '/databases'], function () {
+        Route::get('/', [Application\Databases\DatabaseController::class, 'index']);
+        Route::get('/{databaseHost:id}', [Application\Databases\DatabaseController::class, 'view']);
+
+        Route::post('/', [Application\Databases\DatabaseController::class, 'store']);
+
+        Route::patch('/{databaseHost:id}', [Application\Databases\DatabaseController::class, 'update']);
+
+        Route::delete('/{databaseHost:id}', [Application\Databases\DatabaseController::class, 'delete']);
+    });
+
+    /*
+    |--------------------------------------------------------------------------
+    | Egg Controller Routes
+    |--------------------------------------------------------------------------
+    |
+    | Endpoint: /api/application/eggs
+    |
+    */
+    Route::group(['prefix' => '/eggs'], function () {
+        Route::get('/{egg:id}', [Application\Eggs\EggController::class, 'view']);
+        Route::get('/{egg:id}/export', [Application\Eggs\EggController::class, 'export']);
+
+        Route::post('/', [Application\Eggs\EggController::class, 'store']);
+        Route::post('/{egg:id}/variables', [Application\Eggs\EggVariableController::class, 'store']);
+
+        Route::patch('/{egg:id}', [Application\Eggs\EggController::class, 'update']);
+        Route::patch('/{egg:id}/variables', [Application\Eggs\EggVariableController::class, 'update']);
+
+        Route::delete('/{egg:id}', [Application\Eggs\EggController::class, 'delete']);
+        Route::delete('/{egg:id}/variables/{eggVariable:id}', [Application\Eggs\EggVariableController::class, 'delete']);
+    });
+
+    /*
+    |--------------------------------------------------------------------------
+    | Nest Controller Routes
+    |--------------------------------------------------------------------------
+    |
+    | Endpoint: /api/application/nests
+    |
+    */
+    Route::group(['prefix' => '/nests'], function () {
+        Route::get('/', [Application\Nests\NestController::class, 'index']);
+        Route::get('/{nest:id}', [Application\Nests\NestController::class, 'view']);
+        Route::get('/{nest:id}/eggs', [Application\Eggs\EggController::class, 'index']);
+
+        Route::post('/', [Application\Nests\NestController::class, 'store']);
+        Route::post('/{nest:id}/import', [Application\Nests\NestController::class, 'import']);
+
+        Route::patch('/{nest:id}', [Application\Nests\NestController::class, 'update']);
+
+        Route::delete('/{nest:id}', [Application\Nests\NestController::class, 'delete']);
+    });
+
+    /*
+    |--------------------------------------------------------------------------
+    | Node Controller Routes
+    |--------------------------------------------------------------------------
+    |
+    | Endpoint: /api/application/nodes
+    |
+    */
+    Route::group(['prefix' => '/nodes'], function () {
+        Route::get('/', [Application\Nodes\NodeController::class, 'index']);
+        Route::get('/deployable', [Application\Nodes\NodeDeploymentController::class, '__invoke']);
+        Route::get('/{node:id}', [Application\Nodes\NodeController::class, 'view']);
+        Route::get('/{node:id}/configuration', [Application\Nodes\NodeConfigurationController::class, '__invoke']);
+        Route::get('/{node:id}/information', [Application\Nodes\NodeInformationController::class, 'information']);
+        Route::get('/{node:id}/utilization', [Application\Nodes\NodeInformationController::class, 'utilization']);
+
+        Route::post('/', [Application\Nodes\NodeController::class, 'store']);
+
+        Route::patch('/{node:id}', [Application\Nodes\NodeController::class, 'update']);
+
+        Route::delete('/{node:id}', [Application\Nodes\NodeController::class, 'delete']);
+
+        Route::group(['prefix' => '/{node:id}/allocations'], function () {
+            Route::get('/', [Application\Nodes\AllocationController::class, 'index']);
+            Route::post('/', [Application\Nodes\AllocationController::class, 'store']);
+            Route::delete('/', [Application\Nodes\AllocationController::class, 'deleteAll']);
+            Route::delete('/{allocation:id}', [Application\Nodes\AllocationController::class, 'delete']);
+        });
+    });
+
+    /*
+    |--------------------------------------------------------------------------
+    | Server Controller Routes
+    |--------------------------------------------------------------------------
+    |
+    | Endpoint: /api/application/servers
+    |
+    */
+    Route::group(['prefix' => '/servers'], function () {
+        Route::get('/', [Application\Servers\ServerController::class, 'index']);
+
+        Route::group(['prefix' => '/presets'], function () {
+            Route::get('/', [Application\Servers\ServerPresetController::class, 'index']);
+            Route::post('/', [Application\Servers\ServerPresetController::class, 'store']);
+
+            Route::get('/{server_preset:id}', [Application\Servers\ServerPresetController::class, 'view']);
+            Route::patch('/{server_preset:id}', [Application\Servers\ServerPresetController::class, 'update']);
+            Route::delete('/{server_preset:id}', [Application\Servers\ServerPresetController::class, 'delete']);
+        });
+
+        Route::get('/{server:id}', [Application\Servers\ServerController::class, 'view']);
+        Route::get('/external/{external_id}', [Application\Servers\ExternalServerController::class, 'index']);
+
+        Route::patch('/{server:id}', [Application\Servers\ServerController::class, 'update']);
+        Route::patch('/{server:id}/startup', [Application\Servers\StartupController::class, 'index']);
+
+        Route::post('/', [Application\Servers\ServerController::class, 'store']);
+        Route::post('/preset', [Application\Servers\ServerController::class, 'storeWithPreset']);
+        Route::post('/{server:id}/toggle', [Application\Servers\ServerManagementController::class, 'toggle']);
+        Route::post('/{server:id}/suspend', [Application\Servers\ServerManagementController::class, 'suspend']);
+        Route::post('/{server:id}/unsuspend', [Application\Servers\ServerManagementController::class, 'unsuspend']);
+        Route::post('/{server:id}/reinstall', [Application\Servers\ServerManagementController::class, 'reinstall']);
+        Route::post('/{server:id}/transfer', [Application\Servers\ServerManagementController::class, 'transfer']);
+
+        Route::post('/{server:id}/delete', [Application\Servers\ServerController::class, 'delete']);
+
+        Route::group(['prefix' => '/{server:id}/databases'], function () {
+            Route::get('/', [Application\Servers\DatabaseController::class, 'index']);
+            Route::get('/{database:id}', [Application\Servers\DatabaseController::class, 'view']);
+
+            Route::post('/', [Application\Servers\DatabaseController::class, 'store']);
+            Route::post('/{database:id}/reset-password', [Application\Servers\DatabaseController::class, 'resetPassword']);
+
+            Route::delete('/{database:id}', [Application\Servers\DatabaseController::class, 'delete']);
+        });
+    });
+
+    /*
+    |--------------------------------------------------------------------------
+    | User Controller Routes
+    |--------------------------------------------------------------------------
+    |
+    | Endpoint: /api/application/users
+    |
+    */
+    Route::group(['prefix' => '/users'], function () {
+        Route::get('/', [Application\Users\UserController::class, 'index']);
+
+        Route::group(['prefix' => '/roles'], function () {
+            Route::get('/', [Application\Roles\RoleController::class, 'index']);
+            Route::get('/permissions', [Application\Roles\RoleController::class, 'permissions']);
+            Route::get('/{role:id}', [Application\Roles\RoleController::class, 'view']);
+
+            Route::post('/', [Application\Roles\RoleController::class, 'store']);
+
+            Route::patch('/{role:id}', [Application\Roles\RoleController::class, 'update']);
+            Route::patch('/{role:id}/permissions', [Application\Roles\RoleController::class, 'updatePermissions']);
+
+            Route::delete('/{role:id}', [Application\Roles\RoleController::class, 'delete']);
+        });
+
+        Route::get('/{user:id}', [Application\Users\UserController::class, 'view']);
+        Route::get('/external/{external_id}', [Application\Users\ExternalUserController::class, 'index']);
+
+        Route::post('/', [Application\Users\UserController::class, 'store']);
+        Route::post('/{user:id}/suspend', [Application\Users\UserController::class, 'suspend']);
+
+        Route::patch('/{user:id}', [Application\Users\UserController::class, 'update']);
+
+        Route::delete('/{user:id}', [Application\Users\UserController::class, 'delete']);
+    });
+
+    Route::group(['prefix' => '/renewal'], function () {
+        Route::put('/settings', [Application\Settings\RenewalSettingsController::class, 'update']);
     });
 });

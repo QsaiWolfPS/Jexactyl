@@ -1,0 +1,81 @@
+{
+    "_comment": "DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY Jexactyl PANEL - jexactyl.com",
+    "meta": {
+        "version": "PTDL_v2",
+        "update_url": null
+    },
+    "exported_at": "2026-02-27T13:58:21+02:00",
+    "name": "Forge Enhanced",
+    "author": "parker@parkervcp.com",
+    "description": "Minecraft Forge Server. Minecraft Forge is a modding API (Application Programming Interface), which makes it easier to create mods, and also make sure mods are compatible with each other.",
+    "features": [
+        "eula",
+        "java_version",
+        "pid_limit"
+    ],
+    "docker_images": {
+        "Java 8": "ghcr.io\/ptero-eggs\/yolks:java_8",
+        "Java 11": "ghcr.io\/ptero-eggs\/yolks:java_11",
+        "Java 16": "ghcr.io\/ptero-eggs\/yolks:java_16",
+        "Java 17": "ghcr.io\/ptero-eggs\/yolks:java_17",
+        "java 21": "ghcr.io\/ptero-eggs\/yolks:java_21",
+        "java 22": "ghcr.io\/ptero-eggs\/yolks:java_22"
+    },
+    "file_denylist": [],
+    "startup": "java -Xms128M -Xmx{{SERVER_MEMORY}}M -Dterminal.jline=false -Dterminal.ansi=true $( [[  ! -f unix_args.txt ]] && printf %s \"-jar {{SERVER_JARFILE}}\" || printf %s \"@unix_args.txt\" )",
+    "config": {
+        "files": "{\r\n    \"server.properties\": {\r\n        \"parser\": \"properties\",\r\n        \"find\": {\r\n            \"server-ip\": \"0.0.0.0\",\r\n            \"server-port\": \"{{server.build.default.port}}\",\r\n            \"query.port\": \"{{server.build.default.port}}\"\r\n        }\r\n    }\r\n}",
+        "startup": "{\r\n    \"done\": \")! For help, type \"\r\n}",
+        "logs": "{}",
+        "stop": "stop"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!\/bin\/bash\r\n# Forge Installation Script with Fallback\r\n#\r\n# Server Files: \/mnt\/server\r\n\r\napt update\r\napt install -y curl jq\r\n\r\nif [[ ! -d \/mnt\/server ]]; then\r\n  mkdir \/mnt\/server\r\nfi\r\ncd \/mnt\/server\r\n\r\n# Remove spaces from version numbers\r\nFORGE_VERSION=\"$(echo \"$FORGE_VERSION\" | tr -d ' ')\"\r\nMC_VERSION=\"$(echo \"$MC_VERSION\" | tr -d ' ')\"\r\n\r\nif [ -z \"${SERVER_JARFILE}\" ]; then\r\n  SERVER_JARFILE=server.jar\r\nfi\r\n\r\n# Default fallback Forge if download fails\r\nFALLBACK_FORGE_VERSION=\"45.1.0\"\r\nFALLBACK_MC_VERSION=\"1.19.4\"\r\n\r\n# Function to set download link\r\nset_download_link() {\r\n  DOWNLOAD_LINK=\"https:\/\/maven.minecraftforge.net\/net\/minecraftforge\/forge\/${MC_VERSION}-${FORGE_VERSION}\/forge-${MC_VERSION}-${FORGE_VERSION}\"\r\n  FORGE_JAR=\"forge-${MC_VERSION}-${FORGE_VERSION}*.jar\"\r\n}\r\n\r\n# If FORGE_VERSION is already defined, use it\r\nif [[ ! -z ${FORGE_VERSION} ]]; then\r\n  set_download_link\r\nelse\r\n  JSON_DATA=$(curl -sSL https:\/\/files.minecraftforge.net\/maven\/net\/minecraftforge\/forge\/promotions_slim.json)\r\n\r\n  # Determine MC_VERSION\r\n  if [[ -z \"${MC_VERSION}\" ]] || [[ \"${MC_VERSION}\" == \"latest\" ]]; then\r\n    MC_VERSION=$(echo \"$JSON_DATA\" | jq -r '\r\n      .promos\r\n      | keys[]\r\n      | select(test(\"-latest$\"))\r\n      | split(\"-\")[0]' | sort -V | tail -1)\r\n    BUILD_TYPE=\"latest\"\r\n  fi\r\n\r\n  # Default build type\r\n  if [[ -z \"${BUILD_TYPE}\" ]]; then\r\n    BUILD_TYPE=\"recommended\"\r\n  fi\r\n\r\n  # Get Forge version\r\n  VERSION_KEY=\"${MC_VERSION}-${BUILD_TYPE}\"\r\n  FORGE_VERSION=$(echo \"$JSON_DATA\" | jq -r --arg key \"$VERSION_KEY\" '.promos[$key]')\r\n\r\n  # Fallback to latest if recommended not available\r\n  if [[ -z \"$FORGE_VERSION\" ]] || [[ \"$FORGE_VERSION\" == \"null\" ]]; then\r\n    VERSION_KEY=\"${MC_VERSION}-latest\"\r\n    FORGE_VERSION=$(echo \"$JSON_DATA\" | jq -r --arg key \"$VERSION_KEY\" '.promos[$key]')\r\n  fi\r\n\r\n  # If still invalid, use hardcoded fallback\r\n  if [[ -z \"$FORGE_VERSION\" ]] || [[ \"$FORGE_VERSION\" == \"null\" ]]; then\r\n    echo \"No valid Forge found for Minecraft ${MC_VERSION}. Using fallback version.\"\r\n    FORGE_VERSION=\"$FALLBACK_FORGE_VERSION\"\r\n    MC_VERSION=\"$FALLBACK_MC_VERSION\"\r\n  fi\r\n\r\n  set_download_link\r\nfi\r\n\r\n# Ensure SERVER_JARFILE ends with .jar\r\n[[ ! $SERVER_JARFILE = *.jar ]] && SERVER_JARFILE=\"$SERVER_JARFILE.jar\"\r\n\r\n# Download installer\r\necho \"Downloading Forge version ${FORGE_VERSION}\"\r\necho \"Download link: ${DOWNLOAD_LINK}-installer.jar\"\r\n\r\nif curl -sSL --output \/dev\/null --head --fail \"${DOWNLOAD_LINK}-installer.jar\"; then\r\n  echo \"Installer jar download link is valid.\"\r\nelse\r\n  echo \"Download link failed, using fallback Forge version.\"\r\n  MC_VERSION=\"$FALLBACK_MC_VERSION\"\r\n  FORGE_VERSION=\"$FALLBACK_FORGE_VERSION\"\r\n  set_download_link\r\nfi\r\n\r\ncurl -sSL -o installer.jar \"${DOWNLOAD_LINK}-installer.jar\"\r\n\r\n# Verify download\r\n[[ ! -f .\/installer.jar ]] && { echo \"Error downloading Forge\"; exit 1; }\r\n\r\n# Function for Unix args (Forge 1.17+)\r\nunix_args() {\r\n  echo \"Setting up Forge Unix args...\"\r\n  ln -sf libraries\/net\/minecraftforge\/forge\/*\/unix_args.txt unix_args.txt\r\n}\r\n\r\n# Remove old args\r\nrm -rf libraries\/net\/minecraftforge\/forge\r\nrm -f unix_args.txt\r\n\r\n# Install Forge server\r\njava -jar installer.jar --installServer || { echo \"Install failed\"; exit 1; }\r\n\r\n# Move jar or setup Unix args\r\nif [[ -f $FORGE_JAR ]]; then\r\n  mv $FORGE_JAR $SERVER_JARFILE\r\nelse\r\n  if [[ $MC_VERSION =~ ^1\\.(17|18|19|20|21|22|23) || $FORGE_VERSION =~ ^1\\.(17|18|19|20|21|22|23) ]]; then\r\n    unix_args\r\n  fi\r\nfi\r\n\r\n# Cleanup\r\nrm -f installer.jar\r\n\r\necho \"-----------------------------------------\"\r\necho \"Forge server installed successfully!\"\r\necho \"-----------------------------------------\"",
+            "container": "eclipse-temurin:8-jdk-jammy",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Server Jar File",
+            "description": "The name of the Jarfile to use when running Forge version below 1.17.",
+            "env_variable": "SERVER_JARFILE",
+            "default_value": "server.jar",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|regex:\/^([\\w\\d._-]+)(\\.jar)$\/",
+            "field_type": "text"
+        },
+        {
+            "name": "Minecraft Version",
+            "description": "The version of minecraft you want to install for.\r\n\r\nLeaving latest will install the latest recommended version.",
+            "env_variable": "MC_VERSION",
+            "default_value": "latest",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|max:9",
+            "field_type": "text"
+        },
+        {
+            "name": "Build Type",
+            "description": "The type of server jar to download from forge.\r\n\r\nValid types are \"recommended\" and \"latest\".",
+            "env_variable": "BUILD_TYPE",
+            "default_value": "recommended",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:recommended,latest",
+            "field_type": "text"
+        },
+        {
+            "name": "Forge Version",
+            "description": "Gets an exact version.\r\n\r\nEx. 1.15.2-31.2.4\r\n\r\nOverrides MC_VERSION and BUILD_TYPE. If it fails to download the server files it will fail to install.",
+            "env_variable": "FORGE_VERSION",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:32",
+            "field_type": "text"
+        }
+    ]
+}

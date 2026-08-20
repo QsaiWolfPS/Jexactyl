@@ -4,15 +4,16 @@ namespace Jexactyl\Http\Controllers\Api\Client\Servers;
 
 use Jexactyl\Models\Server;
 use Illuminate\Http\Response;
-use Jexactyl\Facades\Activity;
-use Illuminate\Http\JsonResponse;
 use Jexactyl\Repositories\Eloquent\ServerRepository;
 use Jexactyl\Services\Servers\ReinstallServerService;
 use Jexactyl\Http\Controllers\Api\Client\ClientApiController;
-use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Jexactyl\Http\Requests\Api\Client\Servers\Settings\RenameServerRequest;
 use Jexactyl\Http\Requests\Api\Client\Servers\Settings\SetDockerImageRequest;
 use Jexactyl\Http\Requests\Api\Client\Servers\Settings\ReinstallServerRequest;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use Carbon\Carbon;
+use Illuminate\Http\Request;
 
 class SettingsController extends ClientApiController
 {
@@ -91,5 +92,40 @@ class SettingsController extends ClientApiController
         }
 
         return new JsonResponse([], Response::HTTP_NO_CONTENT);
+    }
+
+    /**
+     * Renews the server by adding the configured amount of days to its renewal date.
+     *
+     * @throws \Throwable
+     */
+    public function renew(Request $request, Server $server): Response
+    {
+        $user = $request->user();
+        if (!$user->root_admin && optional($user->adminRole)->name !== 'Administrator') {
+            throw new AccessDeniedHttpException('Only administrators can renew servers.');
+        }
+
+        if (is_null($server->renewal_date)) {
+            throw new BadRequestHttpException('This server is not subject to renewal.');
+        }
+
+        $renewalDate = Carbon::parse($server->renewal_date);
+        $threshold = config('billing.renewal.threshold', 7);
+        $daysToAdd = config('billing.renewal.days', 30);
+        
+        $daysRemaining = Carbon::now()->diffInDays($renewalDate, false);
+
+        if ($daysRemaining > $threshold) {
+            throw new BadRequestHttpException("You can only renew your server when there is {$threshold} days or less remaining.");
+        }
+
+        $server->update([
+            'renewal_date' => $renewalDate->addDays($daysToAdd),
+        ]);
+
+        Activity::event('server:renewal')->log();
+
+        return $this->returnNoContent();
     }
 }

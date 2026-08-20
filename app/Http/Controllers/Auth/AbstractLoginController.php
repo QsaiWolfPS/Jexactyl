@@ -96,6 +96,24 @@ abstract class AbstractLoginController extends Controller
     }
 
     /**
+     * Create an account on the Panel if the details do not exist.
+     */
+    public function createAccount(array $data): User
+    {
+        $enabled = config('modules.auth.registration.enabled') ?? false;
+
+        if (!$enabled) {
+            throw new DisplayException('User signup is disabled at this time.');
+        }
+
+        if (User::where('username', $data['username'])->exists()) {
+            throw new DisplayException('This username is already in use by another user.');
+        }
+
+        return $this->creation->handle($data);
+    }
+
+    /**
      * Determine if the user is logging in using an email or username.
      */
     protected function getField(string $input = null): string

@@ -42,8 +42,10 @@ class NestSeeder extends Seeder
 
         $this->createMinecraftNest(array_get($items, 'Minecraft'));
         $this->createSourceEngineNest(array_get($items, 'Source Engine'));
-        $this->createVoiceServersNest(array_get($items, 'Voice Servers'));
-        $this->createRustNest(array_get($items, 'Rust'));
+        $this->createGTANest(array_get($items, 'GTA'));
+        $this->createCSNest(array_get($items, 'CS'));
+        $this->createDiscordNest(array_get($items, 'Discord'));
+        $this->createWebsiteNest(array_get($items, 'Website'));
     }
 
     /**
@@ -79,34 +81,62 @@ class NestSeeder extends Seeder
     }
 
     /**
-     * Create the Voice Servers nest to be used later on.
+     * Create the GTA nest to be used later on.
      *
      * @throws \Jexactyl\Exceptions\Model\DataValidationException
      */
-    private function createVoiceServersNest(array $nest = null)
+    private function createGTANest(?array $nest = null)
     {
         if (is_null($nest)) {
             $this->creationService->handle([
-                'private' => false,
-                'name' => 'Voice Servers',
-                'description' => 'Voice servers such as Mumble and Teamspeak 3',
-            ], 'support@jexactyl.com');
+                'name' => 'GTA',
+                'description' => 'Grand Theft Auto multiplayer modifications.',
+            ], 'support@pterodactyl.io');
         }
     }
 
     /**
-     * Create the Rust nest to be used later on.
+     * Create the CS nest to be used later on.
      *
      * @throws \Jexactyl\Exceptions\Model\DataValidationException
      */
-    private function createRustNest(array $nest = null)
+    private function createCSNest(?array $nest = null)
     {
         if (is_null($nest)) {
             $this->creationService->handle([
-                'private' => false,
-                'name' => 'Rust',
-                'description' => 'Rust - A game where you must fight to survive',
-            ], 'support@jexactyl.com');
+                'name' => 'CS',
+                'description' => 'Counter-Strike servers.',
+            ], 'support@pterodactyl.io');
+        }
+    }
+
+    /**
+     * Create the Discord nest to be used later on.
+     *
+     * @throws \Jexactyl\Exceptions\Model\DataValidationException
+     */
+    private function createDiscordNest(?array $nest = null)
+    {
+        if (is_null($nest)) {
+            $this->creationService->handle([
+                'name' => 'Discord',
+                'description' => 'Discord bots and related software.',
+            ], 'support@pterodactyl.io');
+        }
+    }
+
+    /**
+     * Create the Website nest to be used later on.
+     *
+     * @throws \Jexactyl\Exceptions\Model\DataValidationException
+     */
+    private function createWebsiteNest(?array $nest = null)
+    {
+        if (is_null($nest)) {
+            $this->creationService->handle([
+                'name' => 'Website',
+                'description' => 'Web servers and frameworks.',
+            ], 'support@pterodactyl.io');
         }
     }
 }

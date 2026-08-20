@@ -17,20 +17,61 @@ class SettingsServiceProvider extends ServiceProvider
      * if they exist.
      */
     protected array $keys = [
-        'app:logo',
-        'app:name',
-        'app:locale',
-        'theme:admin',
-        'recaptcha:enabled',
-        'recaptcha:secret_key',
-        'recaptcha:website_key',
-        'theme:user:background',
-        'jexactyl:guzzle:timeout',
-        'jexactyl:auth:2fa_required',
-        'jexactyl:guzzle:connect_timeout',
-        'jexactyl:client_features:allocations:enabled',
-        'jexactyl:client_features:allocations:range_end',
-        'jexactyl:client_features:allocations:range_start',
+        // Jexactyl-specific keys
+        'app:name', 'app:logo', 'app:mode', 'app:setup', 'app:locale',
+        'app:speed_dial', 'app:indicators', 'app:auto_update',
+        'recaptcha:enabled', 'recaptcha:secret_key', 'recaptcha:website_key',
+        'pterodactyl:guzzle:timeout', 'pterodactyl:guzzle:connect_timeout',
+        'pterodactyl:console:count', 'pterodactyl:console:frequency',
+        'pterodactyl:auth:2fa_required',
+        'pterodactyl:client_features:allocations:enabled',
+        'pterodactyl:client_features:allocations:range_start',
+        'pterodactyl:client_features:allocations:range_end',
+        'activity:enabled:account',
+        'activity:enabled:server',
+        'activity:enabled:admin',
+
+        // Authentication module settings
+        'modules:auth:registration:enabled',
+        'modules:auth:security:force2fa',
+        'modules:auth:security:attempts',
+
+        'modules:auth:discord:enabled',
+        'modules:auth:discord:client_id',
+        'modules:auth:discord:client_secret',
+
+        'modules:auth:google:enabled',
+        'modules:auth:google:client_id',
+        'modules:auth:google:client_secret',
+
+        'modules:auth:onboarding:enabled',
+        'modules:auth:onboarding:content',
+
+
+
+        // Ticket module settings
+        'modules:tickets:enabled',
+        'modules:tickets:max_count',
+
+        // Alert module settings
+        'modules:alert:enabled',
+        'modules:alert:type',
+        'modules:alert:position',
+        'modules:alert:content',
+        'modules:alert:uuid',
+
+        // AI module settings
+        'modules:ai:enabled',
+        'modules:ai:key',
+        'modules:ai:user_access',
+
+        // Webhook module settings
+        'modules:webhooks:enabled',
+        'modules:webhooks:url',
+
+        // Renewal module settings
+        'billing:renewal:days',
+        'billing:renewal:threshold',
     ];
 
     /**

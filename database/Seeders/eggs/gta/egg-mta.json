@@ -1,0 +1,63 @@
+{
+    "_comment": "DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY Jexactyl PANEL - jexactyl.com",
+    "meta": {
+        "version": "PTDL_v2",
+        "update_url": null
+    },
+    "exported_at": "2026-05-09T00:54:34+03:00",
+    "name": "\u00bb MTA",
+    "author": "daniscript18@outlook.com",
+    "description": "MULTI THEFT AUTO SAN ANDREAS \u2014 AMD & ARM",
+    "features": null,
+    "docker_images": {
+        "Vehosts": "ghcr.io\/daniscript18\/yolks:mta",
+        "Vehosts-MTA2": "ghcr.io\/alanescarcha\/mta_sa_ubuntu:latest"
+    },
+    "file_denylist": [],
+    "startup": ".\/start.sh {{START_FILE}} {{CONFIG_FILE}} 0.0.0.0 {{SERVER_PORT}} {{MAX_PLAYERS}}",
+    "config": {
+        "files": "{}",
+        "startup": "{\r\n    \"done\": \"Vehosts Installed Successfully       Type 'help' for a list of commands\"\r\n}",
+        "logs": "{}",
+        "stop": "quit"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!\/bin\/bash\r\n\r\n# Add 32-bit architecture support before any installation\r\ndpkg --add-architecture i386\r\n\r\n# Update system and install essential tools\r\napt-get update\r\napt-get install -y wget unzip ca-certificates unrar\r\n\r\n# Install required libraries for both 64-bit and 32-bit\r\napt-get install -y libncurses5 libncurses5:i386 libtinfo5 libtinfo5:i386 libstdc++6 libstdc++6:i386 zlib1g zlib1g:i386\r\n\r\n# Prepare the server directory\r\ncd \/mnt\/server || exit\r\nrm -rf *\r\n\r\n# Download and extract server files\r\nwget http:\/\/134.255.218.119\/backup-games\/amg-VeHosts-By_Roxi\r\nunzip amg-VeHosts-By_Roxi\r\nrm -r amg-VeHosts-By_Roxi\r\n\r\n# Set execute permissions for the server binary\r\nchmod 770 mta-server64\r\n\r\nldconfig\r\necho \"Vehosts.com Installer Done\"",
+            "container": "ubuntu:latest",
+            "entrypoint": "bash"
+        }
+    },
+    "variables": [
+        {
+            "name": "START_FILE",
+            "description": "",
+            "env_variable": "START_FILE",
+            "default_value": ".\/mta-server64",
+            "user_viewable": true,
+            "user_editable": false,
+            "rules": "required|string",
+            "field_type": "text"
+        },
+        {
+            "name": "CONFIG_FILE",
+            "description": "",
+            "env_variable": "CONFIG_FILE",
+            "default_value": ".\/mods\/deathmatch\/mtaserver.conf",
+            "user_viewable": true,
+            "user_editable": false,
+            "rules": "required|string",
+            "field_type": "text"
+        },
+        {
+            "name": "MAX_PLAYERS",
+            "description": "",
+            "env_variable": "MAX_PLAYERS",
+            "default_value": "100",
+            "user_viewable": true,
+            "user_editable": false,
+            "rules": "required|numeric|max:4096",
+            "field_type": "text"
+        }
+    ]
+}

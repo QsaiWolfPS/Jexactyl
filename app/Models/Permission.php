@@ -65,6 +65,8 @@ class Permission extends Model
 
     public const ACTION_ACTIVITY_READ = 'activity.read';
 
+
+
     /**
      * Should timestamps be used on this model.
      */
@@ -214,6 +216,7 @@ class Permission extends Model
                 'read' => 'Allows a user to view the activity logs for the server.',
             ],
         ],
+
     ];
 
     /**
